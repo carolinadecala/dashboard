@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Dashboard</title>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ─── Fonts ─────────────────────────────────────────────── */
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600;700&display=swap');
+
+    /* ─── Design Tokens ──────────────────────────────────────── */
+    :root {
+      --bg-base:       #0f1014;
+      --bg-card:       #191c23;
+      --bg-card-hover: #1f2330;
+      --bg-pill:       #252932;
+      --border:        rgba(255,255,255,0.06);
+      --teal:          #2de0a5;
+      --teal-dim:      rgba(45,224,165,0.15);
+      --blue:          #4f9cf9;
+      --blue-dim:      rgba(79,156,249,0.15);
+      --amber:         #f5b941;
+      --amber-dim:     rgba(245,185,65,0.15);
+      --text-primary:  #f0f2f7;
+      --text-secondary:#8b91a4;
+      --text-muted:    #555b6e;
+      --radius-card:   16px;
+      --radius-pill:   999px;
+    }
+
+    /* ─── Reset ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 32px 28px 60px;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-left h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .header-left .date-range {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-family: 'DM Mono', monospace;
+    }
+    .btn-add {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: var(--radius-pill);
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      font-family: 'Sora', sans-serif;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .btn-add:hover { background: var(--bg-card-hover); border-color: rgba(255,255,255,0.14); }
+    .btn-add svg { opacity: 0.8; }
+
+    /* ─── KPI Row ─────────────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 440px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 22px 20px;
+    }
+    .kpi-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .kpi-label .icon {
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 5px;
+      font-size: 10px;
+    }
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    /* ─── Charts Row ─────────────────────────────────────────── */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 860px) { .charts-row { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 26px 24px;
+    }
+    .chart-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 22px;
+    }
+    .bar-wrap { position: relative; height: 240px; }
+    .donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    .donut-canvas-wrap { position: relative; width: 200px; height: 200px; }
+    .donut-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      justify-content: center;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ─── Transactions ───────────────────────────────────────── */
+    .tx-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 26px 24px;
+    }
+    .tx-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .tx-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      font-size: 0.8rem;
+      font-family: 'Sora', sans-serif;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .filter-btn:hover { border-color: rgba(255,255,255,0.2); color: var(--text-primary); }
+    .filter-btn.active {
+      background: var(--bg-pill);
+      border-color: rgba(255,255,255,0.18);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .tx-list { display: flex; flex-direction: column; gap: 2px; }
+    .tx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 12px;
+      border-radius: 10px;
+      transition: background 0.15s;
+      gap: 12px;
+    }
+    .tx-row:hover { background: var(--bg-card-hover); }
+    .tx-left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .tx-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tx-meta {
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      font-family: 'DM Mono', monospace;
+    }
+    .tx-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      letter-spacing: 0.04em;
+    }
+    .tag-coffee  { background: var(--teal-dim);  color: var(--teal);  }
+    .tag-lunch   { background: var(--blue-dim);  color: var(--blue);  }
+    .tag-events  { background: var(--amber-dim); color: var(--amber); }
+    .tag-default { background: var(--bg-pill);   color: var(--text-secondary); }
+
+    .tx-amount {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      font-weight: 500;
+      min-width: 60px;
+      text-align: right;
+    }
+
+    /* ─── Empty / Loading state ──────────────────────────────── */
+    .state-msg {
+      text-align: center;
+      padding: 40px 0;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* ─── Divider between tx rows ────────────────────────────── */
+    .tx-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ─── HEADER ──────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <h1>Finance dashboard</h1>
+    <div class="date-range" id="dateRange">Loading...</div>
+  </div>
+  <button class="btn-add" onclick="openAddExpense()">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+      <path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    Add expense
+  </button>
+</header>
+
+<!-- ─── KPI CARDS ────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">
+      <span class="icon" style="background:var(--teal-dim)">💳</span>
+      Total spent
+    </div>
+    <div class="kpi-value" id="kpiTotal">—</div>
+    <div class="kpi-sub" id="kpiTxCount">— transactions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">
+      <span class="icon" style="background:var(--blue-dim)">📅</span>
+      Avg / month
+    </div>
+    <div class="kpi-value" id="kpiAvgMonth">—</div>
+    <div class="kpi-sub" id="kpiMonthSpan">across — months</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">
+      <span class="icon" style="background:var(--amber-dim)">📊</span>
+      Avg / expense
+    </div>
+    <div class="kpi-value" id="kpiAvgExpense">—</div>
+    <div class="kpi-sub" id="kpiAvgNote">per transaction</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">
+      <span class="icon" style="background:rgba(255,255,255,0.06)">🏆</span>
+      Top venue
+    </div>
+    <div class="kpi-value" id="kpiTopVenue" style="font-size:1.35rem">—</div>
+    <div class="kpi-sub" id="kpiTopVenueSub">— · — visits</div>
+  </div>
+</div>
+
+<!-- ─── CHARTS ROW ───────────────────────────────────────────── -->
+<div class="charts-row">
+  <!-- Bar chart -->
+  <div class="chart-card">
+    <div class="chart-title">Spending by month</div>
+    <div class="bar-wrap">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+  <!-- Donut chart -->
+  <div class="chart-card">
+    <div class="chart-title">By category</div>
+    <div class="donut-wrap">
+      <div class="donut-canvas-wrap">
+        <canvas id="donutChart"></canvas>
+      </div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TRANSACTIONS ─────────────────────────────────────────── -->
+<div class="tx-card">
+  <div class="tx-header">
+    <div class="tx-title">All transactions</div>
+    <div class="filter-group" id="filterGroup">
+      <button class="filter-btn active" data-cat="all" onclick="setFilter(this)">All</button>
+    </div>
+  </div>
+  <div class="tx-list" id="txList">
+    <div class="state-msg">Loading transactions...</div>
+  </div>
+</div>
+
+<script>
+  // ─────────────────────────────────────────────────────────────────
+  // GOOGLE SHEETS SETUP
+  //
+  // 1. Open your Google Sheet.
+  // 2. Click File > Share > Publish to web.
+  // 3. In the dialog, choose "Entire document" and "Comma-separated
+  //    values (.csv)", then click Publish and confirm.
+  // 4. Copy the URL from that dialog — it ends in &output=csv.
+  //    Paste it below as SHEET_CSV_URL.
+  //
+  // Expected column order: Date | Category | Expense | Cost | Notes
+  // The last summary row (,,,$600.00) is automatically skipped because
+  // the parser checks that Date and Cost cells both have valid values.
+  // ─────────────────────────────────────────────────────────────────
+
+  const SHEET_CSV_URL =
+  "https://corsproxy.io/?url=" +
+  encodeURIComponent("https://docs.google.com/spreadsheets/d/1Eh4USJaes2JFM_LnO4b_4SuhiI3X7HjGNOrCxTSlwWA/export?format=csv&gid=0");
+  
+  //  ^ PASTE YOUR PUBLISHED CSV URL HERE if switching to a different sheet
+
+  // ─── Colour map for categories ───────────────────────────────────
+  const CAT_COLORS = {
+    coffee: { fill: "#2de0a5", bg: "var(--teal-dim)"  },
+    lunch:  { fill: "#4f9cf9", bg: "var(--blue-dim)"  },
+    events: { fill: "#f5b941", bg: "var(--amber-dim)" },
+  };
+
+  function normaliseCat(raw = "") {
+    const s = raw.toLowerCase();
+    if (s.includes("coffee")) return "coffee";
+    if (s.includes("lunch"))  return "lunch";
+    if (s.includes("event") || s.includes("breakfast") || s.includes("dinner")) return "events";
+    return "other";
+  }
+
+  function fmt(n) {
+    return "$" + n.toLocaleString("en-AU", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function fmtDate(d) {
+    return d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  // ─── Parse CSV text into row objects ─────────────────────────────
+  function parseCSV(text) {
+    const lines = text.trim().split("\n");
+    const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+    const rows = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+      const obj = {};
+      headers.forEach((h, idx) => { obj[h] = cols[idx] || ""; });
+
+      // Skip rows that lack a valid date and a valid cost (e.g. the totals row)
+      const costNum = parseFloat(obj.cost.replace(/[^0-9.]/g, ""));
+      if (!obj.date || isNaN(costNum) || costNum === 0) continue;
+      if (!obj.category) continue; // skip blank rows
+
+      // Parse the date (handles DD/MM/YYYY)
+      const [d, m, y] = obj.date.split("/");
+      const dateObj = new Date(`${y}-${m.padStart(2,"0")}-${d.padStart(2,"0")}`);
+      if (isNaN(dateObj)) continue;
+
+      rows.push({
+        date:     dateObj,
+        dateStr:  fmtDate(dateObj),
+        monthKey: `${y}-${m.padStart(2,"0")}`,          // e.g. "2026-01"
+        monthLabel: dateObj.toLocaleDateString("en-AU", { month: "short", year: "numeric" }), // "Jan 2026"
+        category: obj.category,
+        catNorm:  normaliseCat(obj.category),
+        expense:  obj.expense,   // venue name
+        cost:     costNum,
+        notes:    obj.notes,
+      });
+    }
+
+    // Sort chronologically
+    rows.sort((a, b) => a.date - b.date);
+    return rows;
+  }
+
+  // ─── Compute KPIs from rows ───────────────────────────────────────
+  function computeKPIs(rows) {
+    // Total spent: sum all cost values
+    const total = rows.reduce((s, r) => s + r.cost, 0);
+
+    // Unique months: collect distinct monthKey values
+    const months = [...new Set(rows.map(r => r.monthKey))].sort();
+    const avgMonth = months.length ? total / months.length : 0;
+
+    // Avg per expense: total divided by number of transactions
+    const avgExpense = rows.length ? total / rows.length : 0;
+
+    // All expenses the same? flag it
+    const allEqual = rows.every(r => r.cost === rows[0]?.cost);
+
+    // Top venue: group by expense (venue), sum totals, count visits
+    const venueMap = {};
+    rows.forEach(r => {
+      const key = r.expense.trim();
+      if (!venueMap[key]) venueMap[key] = { total: 0, visits: 0 };
+      venueMap[key].total  += r.cost;
+      venueMap[key].visits += 1;
+    });
+    const topVenueKey = Object.keys(venueMap).sort(
+      (a, b) => venueMap[b].total - venueMap[a].total
+    )[0];
+    const topVenue = topVenueKey
+      ? { name: topVenueKey, ...venueMap[topVenueKey] }
+      : null;
+
+    // Date range label for header
+    const first = rows[0]?.date;
+    const last  = rows[rows.length - 1]?.date;
+    const rangeLabel = first && last
+      ? `${first.toLocaleDateString("en-AU",{month:"short",year:"numeric"})} – ${last.toLocaleDateString("en-AU",{month:"short",year:"numeric"})}`
+      : "";
+
+    return { total, months, avgMonth, avgExpense, allEqual, topVenue, rangeLabel };
+  }
+
+  // ─── Monthly spending for bar chart ──────────────────────────────
+  function computeMonthly(rows) {
+    const map = {};
+    rows.forEach(r => {
+      if (!map[r.monthKey]) map[r.monthKey] = { label: r.monthLabel.split(" ")[0], total: 0 };
+      map[r.monthKey].total += r.cost;
+    });
+    const keys   = Object.keys(map).sort();
+    const labels = keys.map(k => map[k].label);
+    const data   = keys.map(k => map[k].total);
+    return { labels, data };
+  }
+
+  // ─── Category totals for donut chart ─────────────────────────────
+  function computeByCategory(rows) {
+    const map = {};
+    rows.forEach(r => {
+      map[r.catNorm] = (map[r.catNorm] || 0) + r.cost;
+    });
+    return map;
+  }
+
+  // ─── Render KPI cards ─────────────────────────────────────────────
+  function renderKPIs(kpis, rowCount) {
+    document.getElementById("dateRange").textContent    = kpis.rangeLabel;
+    document.getElementById("kpiTotal").textContent     = fmt(kpis.total);
+    document.getElementById("kpiTxCount").textContent   = `${rowCount} transaction${rowCount !== 1 ? "s" : ""}`;
+    document.getElementById("kpiAvgMonth").textContent  = fmt(kpis.avgMonth);
+    document.getElementById("kpiMonthSpan").textContent = `across ${kpis.months.length} month${kpis.months.length !== 1 ? "s" : ""}`;
+    document.getElementById("kpiAvgExpense").textContent = fmt(kpis.avgExpense);
+    document.getElementById("kpiAvgNote").textContent   = kpis.allEqual ? "all equal" : "avg per transaction";
+    if (kpis.topVenue) {
+      document.getElementById("kpiTopVenue").textContent  = kpis.topVenue.name;
+      document.getElementById("kpiTopVenueSub").textContent =
+        `${fmt(kpis.topVenue.total)} · ${kpis.topVenue.visits} visit${kpis.topVenue.visits !== 1 ? "s" : ""}`;
+    }
+  }
+
+  // ─── Bar chart ───────────────────────────────────────────────────
+  let barChartInst = null;
+  function renderBarChart({ labels, data }) {
+    const ctx = document.getElementById("barChart").getContext("2d");
+    if (barChartInst) barChartInst.destroy();
+    barChartInst = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          data,
+          backgroundColor: "#2de0a5",
+          hoverBackgroundColor: "#5eebbf",
+          borderRadius: 7,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#252932",
+            titleColor: "#8b91a4",
+            bodyColor: "#f0f2f7",
+            borderColor: "rgba(255,255,255,0.08)",
+            borderWidth: 1,
+            padding: 12,
+            callbacks: {
+              label: ctx => " " + fmt(ctx.parsed.y)
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            border: { display: false },
+            ticks: { color: "#8b91a4", font: { family: "'DM Mono'", size: 11 } }
+          },
+          y: {
+            grid: { color: "rgba(255,255,255,0.04)", drawTicks: false },
+            border: { display: false, dash: [4,4] },
+            ticks: {
+              color: "#8b91a4",
+              font: { family: "'DM Mono'", size: 11 },
+              callback: v => fmt(v),
+              maxTicksLimit: 5,
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // ─── Donut chart ─────────────────────────────────────────────────
+  let donutChartInst = null;
+  function renderDonutChart(catMap) {
+    const labels = Object.keys(catMap);
+    const data   = labels.map(k => catMap[k]);
+    const total  = data.reduce((s, v) => s + v, 0);
+    const colors = labels.map(k => CAT_COLORS[k]?.fill || "#8b91a4");
+
+    const ctx = document.getElementById("donutChart").getContext("2d");
+    if (donutChartInst) donutChartInst.destroy();
+    donutChartInst = new Chart(ctx, {
+      type: "doughnut",
+      data: {
+        labels,
+        datasets: [{
+          data,
+          backgroundColor: colors,
+          hoverBackgroundColor: colors.map(c => c + "cc"),
+          borderWidth: 0,
+          borderRadius: 4,
+          spacing: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: "68%",
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: "#252932",
+            bodyColor: "#f0f2f7",
+            borderColor: "rgba(255,255,255,0.08)",
+            borderWidth: 1,
+            padding: 12,
+            callbacks: {
+              label: ctx => {
+                const pct = Math.round(ctx.parsed / total * 100);
+                return ` ${fmt(ctx.parsed)} (${pct}%)`;
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Build legend
+    const legend = document.getElementById("donutLegend");
+    legend.innerHTML = labels.map((l, i) => {
+      const pct = Math.round(data[i] / total * 100);
+      const cap = l.charAt(0).toUpperCase() + l.slice(1);
+      return `<div class="legend-item">
+        <span class="legend-dot" style="background:${colors[i]}"></span>
+        ${cap} ${pct}%
+      </div>`;
+    }).join("");
+  }
+
+  // ─── Filter buttons ───────────────────────────────────────────────
+  let allRows = [];
+  let activeFilter = "all";
+
+  function buildFilterButtons(rows) {
+    const cats = [...new Set(rows.map(r => r.catNorm))].sort();
+    const fg   = document.getElementById("filterGroup");
+    // Keep "All" button, add one per category
+    cats.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className    = "filter-btn";
+      btn.dataset.cat  = cat;
+      btn.textContent  = cat.charAt(0).toUpperCase() + cat.slice(1);
+      btn.onclick      = () => setFilter(btn);
+      fg.appendChild(btn);
+    });
+  }
+
+  function setFilter(btn) {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.cat;
+    renderTxList(activeFilter === "all" ? allRows : allRows.filter(r => r.catNorm === activeFilter));
+  }
+
+  // ─── Transaction list ─────────────────────────────────────────────
+  function tagClass(cat) {
+    const map = { coffee: "tag-coffee", lunch: "tag-lunch", events: "tag-events" };
+    return map[cat] || "tag-default";
+  }
+
+  function renderTxList(rows) {
+    const list = document.getElementById("txList");
+    if (!rows.length) {
+      list.innerHTML = `<div class="state-msg">No transactions found.</div>`;
+      return;
+    }
+
+    // Show newest first
+    const sorted = [...rows].sort((a, b) => b.date - a.date);
+
+    list.innerHTML = sorted.map((r, i) => `
+      <div class="tx-row">
+        <div class="tx-left">
+          <div class="tx-name">${r.category}</div>
+          <div class="tx-meta">${r.dateStr} · ${r.expense}</div>
+        </div>
+        <div class="tx-right">
+          <span class="tag ${tagClass(r.catNorm)}">${r.catNorm.charAt(0).toUpperCase() + r.catNorm.slice(1)}</span>
+          <span class="tx-amount">${fmt(r.cost)}</span>
+        </div>
+      </div>
+      ${i < sorted.length - 1 ? '<div class="tx-divider"></div>' : ""}
+    `).join("");
+  }
+
+  // ─── Add expense (stub) ───────────────────────────────────────────
+  function openAddExpense() {
+    alert("To add expenses, open your Google Sheet directly and add a new row.\n\nThen refresh this page to see the updated data.");
+  }
+
+  // ─── Main: fetch + wire everything together ───────────────────────
+  async function init() {
+    try {
+      // Fetch the published CSV from Google Sheets
+      const resp = await fetch(SHEET_CSV_URL);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const csv  = await resp.text();
+
+      // Parse CSV into structured row objects
+      allRows = parseCSV(csv);
+
+      if (!allRows.length) {
+        document.getElementById("txList").innerHTML =
+          `<div class="state-msg">No valid data rows found. Check your sheet columns and publish settings.</div>`;
+        return;
+      }
+
+      // Aggregate data for each section
+      const kpis     = computeKPIs(allRows);
+      const monthly  = computeMonthly(allRows);
+      const catMap   = computeByCategory(allRows);
+
+      // Render everything
+      renderKPIs(kpis, allRows.length);
+      renderBarChart(monthly);
+      renderDonutChart(catMap);
+      buildFilterButtons(allRows);
+      renderTxList(allRows);
+
+    } catch (err) {
+      console.error("Dashboard error:", err);
+      document.getElementById("txList").innerHTML =
+        `<div class="state-msg">Could not load data. Check the console and your sheet URL / publish settings.</div>`;
+      document.getElementById("dateRange").textContent = "Error loading data";
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
